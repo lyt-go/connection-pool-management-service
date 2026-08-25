@@ -42,7 +42,9 @@ func (s *MemoryStore) ListPools() []*model.Pool {
 	defer s.mu.RUnlock()
 	list := make([]*model.Pool, 0, len(s.pools))
 	for _, x := range s.pools {
-		list = append(list, x)
+		// 复制后返回，确保列表为独立快照，调用方改动不会写回池配置。
+		cp := *x
+		list = append(list, &cp)
 	}
 	return list
 }
