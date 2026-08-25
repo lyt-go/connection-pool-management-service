@@ -15,8 +15,13 @@ func (s *Service) CreateLease(input model.Lease) (*model.Lease, error) {
 	if _, err := s.store.GetPool(input.PoolID); err != nil {
 		return nil, model.NewValidationError("pool_id", "关联的连接池不存在")
 	}
-	if _, err := s.store.GetConnection(input.ConnectionID); err != nil {
+	conn, err := s.store.GetConnection(input.ConnectionID)
+	if err != nil {
 		return nil, model.NewValidationError("connection_id", "关联的连接不存在")
+	}
+	// 租借只能使用所属连接池里的连接，禁止跨池引用。
+	if conn.PoolID != input.PoolID {
+		return nil, model.NewValidationError("connection_id", "连接不属于该连接池")
 	}
 	now := time.Now()
 	input.ID = idgen.Hex()
